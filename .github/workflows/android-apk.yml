@@ -1,0 +1,74 @@
+name: Build Android APK
+
+# Build file cài đặt APK cho Android trên máy chủ GitHub (đã có sẵn Android SDK).
+# Kết quả: một bản "Release" trong mục Releases của repo, chứa file nhip-<số>.apk để tải về điện thoại.
+on:
+  push:
+    branches: [main, claude/deep-work-wellness-app-dkdf1n]
+    paths: ['mobile/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Kiểm tra chất lượng (typecheck + unit test)
+        run: npm run check
+
+      - name: Sinh mã native Android
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build APK
+        working-directory: mobile/android
+        # Chỉ build cho chip arm64 (mọi điện thoại Android từ ~2017 trở lại đây) để nhanh và nhẹ
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - name: Đặt tên file
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/nhip-${{ github.run_number }}.apk"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nhip-apk-${{ github.run_number }}
+          path: mobile/dist/*.apk
+
+      - name: Tạo bản Release để tải APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apk-${{ github.run_number }}" dist/*.apk \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "Nhịp – bản thử Android #${{ github.run_number }}" \
+            --notes "Bản build tự động từ nhánh ${{ github.ref_name }} (commit ${{ github.sha }}). Tải file .apk về điện thoại Android rồi mở để cài. Đây là bản thử nghiệm, ký bằng khóa debug — không dùng để nộp Google Play."

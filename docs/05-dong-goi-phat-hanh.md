@@ -3,6 +3,15 @@
 > Dùng **EAS (Expo Application Services)**: build và ký app trên cloud, **không cần máy Mac** cho iOS.
 > Lưu ý: quy định của store thay đổi thường xuyên — luôn đối chiếu trang chính thức tại thời điểm nộp.
 
+## Cài thử nhanh (trước khi lên store)
+
+| Nền tảng | Cách lấy file cài | Cần gì |
+|---|---|---|
+| **Android** | Tự động: mỗi lần push code vào `mobile/`, GitHub Actions (`.github/workflows/android-apk.yml`) build file `.apk` và đăng ở mục **Releases** của repo. Tải về điện thoại → mở → cho phép "Cài ứng dụng không rõ nguồn" → Cài đặt. Có thể chạy tay ở tab **Actions → Build Android APK → Run workflow**. | Không cần gì thêm, miễn phí |
+| **iOS** | Apple không cho cài file `.ipa` chưa ký. Cách nhanh nhất: **Expo Go** (xem README). Cách giống thật: EAS Build + **TestFlight** (Bước 2 và Bước 4 bên dưới). | Tài khoản Apple Developer 99 USD/năm |
+
+> APK từ GitHub Actions ký bằng khóa debug — chỉ để thử nghiệm, **không** dùng để nộp Google Play (bản nộp store build bằng `eas build --profile production`).
+
 ## Bước 0 — Chuẩn bị (làm ngay tuần 1)
 
 | Việc | Android | iOS |
